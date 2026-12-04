@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Add our `cnpg-cluster` chart as a dependency, so Keycloak has its own CNPG cluster `keycloak-cnpg-cluster` (3 instances, 5Gi data, 2Gi WAL). Keycloak now connects to `keycloak-cnpg-cluster-rw`, database `app`, with the Secret `keycloak-cnpg-cluster-app` that CNPG generates ([DEVSECOPS-214](https://raulstechtips.atlassian.net/browse/DEVSECOPS-214)).
+
 ### Changed
 - Replaced the Bitnami chart and image with the codecentric keycloakx chart 7.4.0 and the official Keycloak 26.3.3 image; same database and settings, Service is now keycloak-http ([DEVSECOPS-198](https://raulstechtips.atlassian.net/browse/DEVSECOPS-198))
 - Updated harbor from prod to dev ([DEVSECOPS-197](https://raulstechtips.atlassian.net/browse/DEVSECOPS-197))

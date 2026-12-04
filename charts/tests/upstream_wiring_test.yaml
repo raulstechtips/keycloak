@@ -44,7 +44,7 @@ tests:
                 name: keycloak-admin-credentials-secret
                 key: KEYCLOAK_ADMIN_PASSWORD
 
-  - it: reads the database credentials from the existing CNPG Secret
+  - it: reads the database credentials from the Secret that CNPG generates for keycloak-cnpg-cluster
     template: charts/keycloak/templates/statefulset.yaml
     asserts:
       - contains:
@@ -53,7 +53,7 @@ tests:
             name: KC_DB_USERNAME
             valueFrom:
               secretKeyRef:
-                name: pg-keycloak-database-credentials-secret
+                name: keycloak-cnpg-cluster-app
                 key: username
       - contains:
           path: spec.template.spec.containers[0].env
@@ -61,7 +61,7 @@ tests:
             name: KC_DB_PASSWORD
             valueFrom:
               secretKeyRef:
-                name: pg-keycloak-database-credentials-secret
+                name: keycloak-cnpg-cluster-app
                 key: password
 
   - it: mounts the CA that the database URL points at
@@ -83,7 +83,7 @@ tests:
                 - key: ca.crt
                   path: postgres-ca.crt
 
-  - it: configures the database, path, proxy, hostname and logging like the old deployment
+  - it: configures the own CNPG database, path, proxy, hostname and logging
     template: charts/keycloak/templates/statefulset.yaml
     asserts:
       - contains:
@@ -95,12 +95,12 @@ tests:
           path: spec.template.spec.containers[0].env
           content:
             name: KC_DB_URL_HOST
-            value: pg-prod-rw.prod.svc.cluster.local
+            value: keycloak-cnpg-cluster-rw.keycloak.svc.cluster.local
       - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: KC_DB_URL_DATABASE
-            value: keycloak
+            value: app
       - contains:
           path: spec.template.spec.containers[0].env
           content:
