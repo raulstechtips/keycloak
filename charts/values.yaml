@@ -35,6 +35,17 @@ ingressRoute:
   # One IngressRoute per entry, named keycloak-ingress-<name>. Each entry has name, host and tlsSecretName.
   hosts: []
 
+# Own CNPG cluster "keycloak-cnpg-cluster" from the cnpg-cluster dependency (3 instances).
+# CNPG generates the owner Secret keycloak-cnpg-cluster-app (database app, owner app);
+# keycloak.database and keycloak.extraEnv read it. No Infisical secret is needed to start the database.
+cnpg-cluster:
+  storage:
+    # The keycloak database is small (13 MB in 2026-12); 5Gi leaves room for sessions and growth.
+    size: 5Gi
+  walStorage:
+    # Low write rate; the chart derives the WAL limits from this size.
+    size: 2Gi
+
 keycloak:
   image:
     tag: "26.3.3"
@@ -51,9 +62,9 @@ keycloak:
   # Keycloak builds jdbc:postgresql://<hostname>:<port>/<database><KC_DB_URL_PROPERTIES>. Port: Keycloak default 5432.
   database:
     vendor: postgres
-    hostname: pg-prod-rw.prod.svc.cluster.local
-    database: keycloak
-    existingSecret: pg-keycloak-database-credentials-secret
+    hostname: keycloak-cnpg-cluster-rw.keycloak.svc.cluster.local
+    database: app
+    existingSecret: keycloak-cnpg-cluster-app
   # Our own keys (not upstream). extraEnv reads them to build KC_DB_URL_PROPERTIES,
   # so a deployment with another Postgres CA setup overrides only these.
   customPostgresCA:
@@ -71,7 +82,7 @@ keycloak:
     - name: KC_DB_USERNAME
       valueFrom:
         secretKeyRef:
-          name: pg-keycloak-database-credentials-secret
+          name: keycloak-cnpg-cluster-app
           key: username
     - name: KC_HOSTNAME_STRICT
       value: "false"

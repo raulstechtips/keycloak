@@ -1,0 +1,44 @@
+suite: CNPG cluster dependency wiring
+templates:
+  - charts/cnpg-cluster/templates/cluster.yaml
+  - charts/cnpg-cluster/templates/role-secrets.yaml
+release:
+  name: keycloak
+  namespace: keycloak
+tests:
+  - it: names the Cluster keycloak-cnpg-cluster with 3 instances, one per node
+    template: charts/cnpg-cluster/templates/cluster.yaml
+    asserts:
+      - isKind:
+          of: Cluster
+      - equal:
+          path: metadata.name
+          value: keycloak-cnpg-cluster
+      - equal:
+          path: spec.instances
+          value: 3
+      - equal:
+          path: spec.affinity.podAntiAffinityType
+          value: required
+  - it: uses 5Gi data and 2Gi WAL storage
+    template: charts/cnpg-cluster/templates/cluster.yaml
+    asserts:
+      - equal:
+          path: spec.storage.size
+          value: 5Gi
+      - equal:
+          path: spec.walStorage.size
+          value: 2Gi
+  - it: bootstraps database app with owner app and no secret, so CNPG generates keycloak-cnpg-cluster-app
+    template: charts/cnpg-cluster/templates/cluster.yaml
+    asserts:
+      - equal:
+          path: spec.bootstrap.initdb
+          value:
+            database: app
+            owner: app
+  - it: renders no InfisicalStaticSecret, so the database never waits for Infisical
+    template: charts/cnpg-cluster/templates/role-secrets.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
