@@ -2,7 +2,7 @@ apiVersion: v2
 name: keycloak
 description: "Keycloak wrapper chart: upstream codecentric keycloakx with the official Keycloak image, plus the admin password sync and Traefik IngressRoutes."
 type: application
-version: 0.2.0-main-1b2b554-9
+version: 0.2.0-main-e46489e-10
 dependencies:
   - name: keycloakx
     # Alias keeps the values key `keycloak:` and the object names (StatefulSet `keycloak`).
