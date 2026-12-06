@@ -77,6 +77,37 @@
         }
       }
     },
+    "activeProfile": { "enum": ["prod", "dev"] },
+    "global": {
+      "type": "object",
+      "properties": {
+        "activeProfile": { "enum": ["prod", "dev"] }
+      }
+    },
+    "networkPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["traefik", "publicEgress"],
+      "properties": {
+        "traefik": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["namespace", "podLabels"],
+          "properties": {
+            "namespace": { "type": "string", "minLength": 1 },
+            "podLabels": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "string" } }
+          }
+        },
+        "publicEgress": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["except"],
+          "properties": {
+            "except": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+          }
+        }
+      }
+    },
     "cnpg-cluster": { "type": "object" },
     "keycloak": { "type": "object" }
   }

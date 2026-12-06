@@ -177,35 +177,11 @@ tests:
             name: https
           any: true
 
-  - it: allows HTTP and the JGroups port from anywhere, and all egress
+  - it: renders no upstream NetworkPolicy, because the wrapper renders its own
     template: charts/keycloak/templates/networkpolicy.yaml
     asserts:
-      - isKind:
-          of: NetworkPolicy
-      - equal:
-          path: spec.policyTypes
-          value:
-            - Ingress
-            - Egress
-      - equal:
-          path: spec.ingress[0].from
-          value:
-            - namespaceSelector: {}
-            - ipBlock:
-                cidr: 0.0.0.0/0
-      - equal:
-          path: spec.ingress[0].ports
-          value:
-            - protocol: TCP
-              port: 8080
-            - protocol: TCP
-              port: 8443
-            - protocol: TCP
-              port: 7800
-      - equal:
-          path: spec.egress
-          value:
-            - {}
+      - hasDocuments:
+          count: 0
 
   - it: renders no upstream Ingress
     template: charts/keycloak/templates/ingress.yaml

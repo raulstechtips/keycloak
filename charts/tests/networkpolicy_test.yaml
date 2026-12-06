@@ -1,0 +1,89 @@
+suite: Keycloak NetworkPolicy and hardening (prod profile)
+release:
+  name: keycloak
+  namespace: keycloak
+tests:
+  - it: renders no NetworkPolicy for the dev profile
+    template: templates/networkpolicy.yaml
+    set:
+      global.activeProfile: dev
+    asserts:
+      - hasDocuments: { count: 0 }
+
+  - it: lets global.activeProfile win over activeProfile
+    template: templates/networkpolicy.yaml
+    set:
+      activeProfile: dev
+      global.activeProfile: prod
+    asserts:
+      - hasDocuments: { count: 1 }
+
+  - it: allows ingress only from Traefik on 8080 and from other Keycloak pods
+    template: templates/networkpolicy.yaml
+    asserts:
+      - equal: { path: spec.podSelector.matchLabels, value: { app.kubernetes.io/name: keycloak, app.kubernetes.io/instance: keycloak } }
+      - equal: { path: spec.policyTypes, value: [Ingress, Egress] }
+      - equal:
+          path: spec.ingress
+          value:
+            - from:
+                - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: traefik } }
+                  podSelector: { matchLabels: { app.kubernetes.io/name: traefik } }
+              ports:
+                - { port: 8080, protocol: TCP }
+            - from:
+                - podSelector: { matchLabels: { app.kubernetes.io/name: keycloak, app.kubernetes.io/instance: keycloak } }
+
+  - it: allows egress to Keycloak pods, DNS, own Postgres and public internet only
+    template: templates/networkpolicy.yaml
+    asserts:
+      - equal:
+          path: spec.egress
+          value:
+            - to:
+                - podSelector: { matchLabels: { app.kubernetes.io/name: keycloak, app.kubernetes.io/instance: keycloak } }
+            - to:
+                - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }
+                  podSelector: { matchLabels: { k8s-app: kube-dns } }
+              ports:
+                - { port: 53, protocol: UDP }
+                - { port: 53, protocol: TCP }
+            - to:
+                - podSelector: { matchLabels: { cnpg.io/cluster: keycloak-cnpg-cluster } }
+              ports:
+                - { port: 5432, protocol: TCP }
+            - to:
+                - ipBlock:
+                    cidr: 0.0.0.0/0
+                    except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16]
+
+  - it: lets only the Keycloak pods connect to the database
+    template: charts/cnpg-cluster/templates/networkpolicy.yaml
+    documentIndex: 0
+    asserts:
+      - contains:
+          path: spec.ingress
+          content:
+            from:
+              - podSelector: { matchLabels: { app.kubernetes.io/name: keycloak, app.kubernetes.io/instance: keycloak } }
+            ports:
+              - { port: 5432, protocol: TCP }
+
+  - it: mounts no API token (the ServiceAccount turns it off for the pods)
+    template: charts/keycloak/templates/serviceaccount.yaml
+    asserts:
+      - equal: { path: automountServiceAccountToken, value: false }
+
+  - it: runs Keycloak with a read-only root and writable emptyDir paths
+    template: charts/keycloak/templates/statefulset.yaml
+    asserts:
+      - equal: { path: "spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem", value: true }
+      - contains:
+          path: "spec.template.spec.containers[0].volumeMounts"
+          content: { name: tmp, mountPath: /tmp }
+      - contains:
+          path: "spec.template.spec.containers[0].volumeMounts"
+          content: { name: data, mountPath: /opt/keycloak/data }
+      - contains:
+          path: "spec.template.spec.containers[0].volumeMounts"
+          content: { name: quarkus, mountPath: /opt/keycloak/lib/quarkus }
