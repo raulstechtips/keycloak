@@ -4,6 +4,6 @@ dependencies:
   version: 7.4.0
 - name: cnpg-cluster
   repository: oci://ghcr.io/raulstechtips/charts
-  version: 0.2.0-feature-devsecops-233-89f6b4c-1554b62-1
-digest: sha256:40d25be960b14b66d41dee4f073690bd3def28a099f5656d5837442c3a820307
-generated: "2026-12-05T20:10:46.379467-05:00"
+  version: 0.2.0-main-60e1817-6
+digest: sha256:58471f135673f15b39c64ef5f40a8fb95810ee92f6db6b1ce62081464fd3ea98
+generated: "2026-12-06T13:26:22.046045-05:00"

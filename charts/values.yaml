@@ -1,3 +1,23 @@
+# prod -> render the wrapper NetworkPolicy (templates/networkpolicy.yaml). dev -> no NetworkPolicy.
+# Set global.activeProfile in cluster-config: it wins over this value and also reaches cnpg-cluster.
+activeProfile: prod
+
+# Used only when the active profile is prod. The Keycloak pods get a default deny, then:
+# ingress from Traefik on 8080 and from other Keycloak pods (cluster traffic);
+# egress to Keycloak pods, DNS, own Postgres and public internet addresses (login providers, SMTP).
+networkPolicy:
+  traefik:
+    namespace: traefik
+    podLabels:
+      app.kubernetes.io/name: traefik
+  publicEgress:
+    # Address ranges blocked inside the public internet rule (private and link-local).
+    except:
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+      - 169.254.0.0/16
+
 # The wrapper's Infisical operator connection (same shape as the infisical and jenkins charts).
 infisical:
   # InfisicalAuth reference used by the admin password InfisicalStaticSecret.
@@ -45,6 +65,12 @@ cnpg-cluster:
   walStorage:
     # Low write rate; the chart derives the WAL limits from this size.
     size: 2Gi
+  # Only the Keycloak pods may connect to the database (prod profile).
+  networkPolicy:
+    clients:
+      - matchLabels:
+          app.kubernetes.io/name: keycloak
+          app.kubernetes.io/instance: keycloak
 
 keycloak:
   image:
@@ -99,9 +125,14 @@ keycloak:
   extraPorts:
     - name: discovery
       containerPort: 7800
+  # Keycloak uses jdbc-ping (database), not the Kubernetes API.
+  serviceAccount:
+    automountServiceAccountToken: false
   # Merged with the upstream defaults (runAsUser 1000, runAsNonRoot true, fsGroup 1000).
+  # Read-only root: Keycloak writes only to the emptyDir volumes in extraVolumes.
   securityContext:
     runAsGroup: 1000
+    readOnlyRootFilesystem: true
     allowPrivilegeEscalation: false
     capabilities:
       drop:
@@ -120,15 +151,29 @@ keycloak:
   # Plain HTTP only. TLS ends at Traefik.
   service:
     httpsPort: 0
+  # The image ships build files in lib/quarkus, and the quarkus emptyDir hides them.
+  # This init container copies them from the same image into the emptyDir before Keycloak starts.
+  extraInitContainers: |
+    - name: copy-quarkus
+      image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+      imagePullPolicy: {{ .Values.image.pullPolicy }}
+      command: ["/bin/sh", "-c", "cp -R /opt/keycloak/lib/quarkus/. /quarkus/"]
+      securityContext:
+        {{- toYaml .Values.securityContext | nindent 4 }}
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 128Mi
+      volumeMounts:
+        - name: quarkus
+          mountPath: /quarkus
+  # Off: the wrapper renders its own prod-only NetworkPolicy (templates/networkpolicy.yaml).
   networkPolicy:
-    enabled: true
-    extraFrom:
-      - namespaceSelector: {}
-      - ipBlock:
-          cidr: 0.0.0.0/0
-    egress:
-      - {}
-  # CA for verify-ca on the database connection.
+    enabled: false
+  # CA for verify-ca on the database connection, and the writable paths for the read-only root:
+  # /tmp (JVM and Vert.x files), data (transaction logs), lib/quarkus (the build at each start).
   extraVolumes: |
     - name: postgres-ca-cert
       secret:
@@ -136,7 +181,19 @@ keycloak:
         items:
           - key: ca.crt
             path: postgres-ca.crt
+    - name: tmp
+      emptyDir: {}
+    - name: data
+      emptyDir: {}
+    - name: quarkus
+      emptyDir: {}
   extraVolumeMounts: |
     - name: postgres-ca-cert
       mountPath: /etc/custom-certs
       readOnly: true
+    - name: tmp
+      mountPath: /tmp
+    - name: data
+      mountPath: /opt/keycloak/data
+    - name: quarkus
+      mountPath: /opt/keycloak/lib/quarkus

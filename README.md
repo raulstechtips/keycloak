@@ -55,6 +55,9 @@ These must already exist. The chart reads them but never creates them:
 | `ingressRoute.ingressClass` | `traefik-external` | Value of the `kubernetes.io/ingress.class` annotation. |
 | `ingressRoute.middlewares` | `[]` | List of `{name, namespace}`, shared by every host. |
 | `cnpg-cluster.*` | `storage.size: 5Gi`, `walStorage.size: 2Gi`, other keys from the cnpg-cluster chart | Values for the CNPG cluster `keycloak-cnpg-cluster`. |
+| `activeProfile` | `prod` | `prod` renders the wrapper NetworkPolicy. `dev` renders none. `global.activeProfile` wins and also reaches `cnpg-cluster`. |
+| `networkPolicy.traefik.*` | `traefik`, `app.kubernetes.io/name: traefik` | Traefik pods, the only ingress source on 8080 besides other Keycloak pods. |
+| `networkPolicy.publicEgress.except` | RFC 1918 and link-local ranges | Ranges blocked in the public internet egress rule. |
 
 Any `keycloak.*` key goes straight to the upstream chart. The database settings a deployment usually changes:
 
@@ -65,6 +68,8 @@ Any `keycloak.*` key goes straight to the upstream chart. The database settings 
 | `keycloak.database.existingSecret` | `keycloak-cnpg-cluster-app` | Secret with key `password` (upstream key). The username always comes from key `username` of `keycloak-cnpg-cluster-app`, set in `keycloak.extraEnv`; overriding this key does not change it. |
 | `keycloak.customPostgresCA.customVerifySslMode` | `verify-ca` | Our own key. `sslmode` in `KC_DB_URL_PROPERTIES`. |
 | `keycloak.customPostgresCA.customSslRootCert` | `/etc/custom-certs/postgres-ca.crt` | Our own key. `sslrootcert` in `KC_DB_URL_PROPERTIES`; must match the CA mount in `keycloak.extraVolumes`. |
+
+Read-only root filesystem: `keycloak.extraVolumes` holds `emptyDir` volumes for `/tmp`, `/opt/keycloak/data` and `/opt/keycloak/lib/quarkus`, and `keycloak.extraInitContainers` copies the image build files into the last one. A values file that replaces `extraVolumes`, `extraVolumeMounts` or `extraInitContainers` must keep these entries.
 
 ## Upgrades
 

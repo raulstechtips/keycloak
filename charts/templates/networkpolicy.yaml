@@ -1,0 +1,70 @@
+{{- if eq (include "keycloak-wrapper.activeProfile" .) "prod" }}
+{{- /*
+prod only: deny all traffic to and from the Keycloak pods, then allow only what Keycloak needs.
+Other profiles (dev) render no NetworkPolicy.
+*/ -}}
+{{- $np := .Values.networkPolicy }}
+{{- $cnpg := index .Values "cnpg-cluster" | default dict }}
+{{- $cnpgName := $cnpg.fullnameOverride | default (printf "%s-cnpg-cluster" .Release.Name) }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-keycloak
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "keycloak-wrapper.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: keycloak
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Every client (browsers, oauth2-proxy, Argo CD, Harbor, Infisical) comes through Traefik.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $np.traefik.namespace }}
+          podSelector:
+            matchLabels:
+              {{- toYaml $np.traefik.podLabels | nindent 14 }}
+      ports:
+        - { port: 8080, protocol: TCP }
+    # Cluster traffic between the Keycloak pods (JGroups 7800 and its helper ports).
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: keycloak
+              app.kubernetes.io/instance: {{ .Release.Name }}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: keycloak
+              app.kubernetes.io/instance: {{ .Release.Name }}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }
+    # Own Postgres (cnpg-cluster dependency).
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: {{ $cnpgName }}
+      ports:
+        - { port: 5432, protocol: TCP }
+    # Public internet only (login providers, SMTP). Private and link-local ranges stay blocked.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              {{- toYaml $np.publicEgress.except | nindent 14 }}
+{{- end }}
