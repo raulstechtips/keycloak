@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## [1.0.0] - 2026-12-12
+
+### Added
+
 - [DEVSECOPS-214](https://raulstechtips.atlassian.net/browse/DEVSECOPS-213)
     - Add our `cnpg-cluster` chart as a dependency, so Keycloak has its own CNPG cluster `keycloak-cnpg-cluster` (3 instances, 5Gi data, 2Gi WAL). Keycloak now connects to `keycloak-cnpg-cluster-rw`, database `app`, with the Secret `keycloak-cnpg-cluster-app` that CNPG generates.
 
@@ -39,9 +47,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [DEVSECOPS-197](https://raulstechtips.atlassian.net/browse/DEVSECOPS-197)
     - Updated harbor from prod to dev.
 
-### Fixed
-
 ## [0.1.0] - 2026-11-08
 
-[Unreleased]: https://github.com/raulstechtips/keycloak/compare/0.1.0...HEAD
+[Unreleased]: https://github.com/raulstechtips/keycloak/compare/1.0.0...HEAD
+[1.0.0]: https://github.com/raulstechtips/keycloak/compare/0.1.0...1.0.0
 [0.1.0]: https://github.com/raulstechtips/keycloak/releases/tag/0.1.0
