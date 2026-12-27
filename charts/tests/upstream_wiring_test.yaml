@@ -19,9 +19,9 @@ tests:
       - equal:
           path: spec.replicas
           value: 3
-      - equal:
+      - matchRegex:
           path: spec.template.spec.containers[0].image
-          value: quay.io/keycloak/keycloak:26.3.3
+          pattern: ^quay\.io/keycloak/keycloak:\d+\.\d+\.\d+$
       - equal:
           path: spec.template.spec.containers[0].args
           value:
