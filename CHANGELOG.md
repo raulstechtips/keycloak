@@ -11,11 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+### Fixed
+
+## [1.1.1] - 2026-12-27
+
+### Changed
+
 - Dependency updates
   - Upgrade `jenkins-shared-library` from `1.2.0` to `1.3.0`.
   - Upgrade the `keycloakx` chart from `7.4.0` to `7.4.1`.
-
-### Fixed
 
 ## [1.1.0] - 2026-12-26
 
@@ -65,7 +69,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0] - 2026-11-08
 
-[Unreleased]: https://github.com/raulstechtips/keycloak/compare/1.1.0...HEAD
+[Unreleased]: https://github.com/raulstechtips/keycloak/compare/1.1.1...HEAD
+[1.1.1]: https://github.com/raulstechtips/keycloak/compare/1.1.0...1.1.1
 [1.1.0]: https://github.com/raulstechtips/keycloak/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/raulstechtips/keycloak/compare/0.1.0...1.0.0
 [0.1.0]: https://github.com/raulstechtips/keycloak/releases/tag/0.1.0
