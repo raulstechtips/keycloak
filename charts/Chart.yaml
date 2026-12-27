@@ -7,7 +7,7 @@ dependencies:
   - name: keycloakx
     # Alias keeps the values key `keycloak:` and the object names (StatefulSet `keycloak`).
     alias: keycloak
-    version: 7.4.0
+    version: 7.4.1
     repository: oci://ghcr.io/codecentric/helm-charts
   - name: cnpg-cluster
     version: 1.0.1
