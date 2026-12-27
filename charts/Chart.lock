@@ -1,9 +1,9 @@
 dependencies:
 - name: keycloakx
   repository: oci://ghcr.io/codecentric/helm-charts
-  version: 7.4.0
+  version: 7.4.1
 - name: cnpg-cluster
   repository: oci://ghcr.io/raulstechtips/charts
   version: 1.0.1
-digest: sha256:a1aa14cc97cd85d03b1e67773644e2b21b6821c92a92798952c4d79edda8aba9
-generated: "2026-12-25T20:22:11.422413-05:00"
+digest: sha256:be6b8c00e6fd29af7be802b69f8434ef3a37d2e16e046b160492ad9a53477c00
+generated: "2026-12-27T08:23:21.623821038Z"
