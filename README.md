@@ -22,7 +22,7 @@ The `cnpg-cluster` dependency creates the CNPG cluster `keycloak-cnpg-cluster` i
 
 - 3 instances, one per node, with a switchover on updates.
 - 5Gi data and 2Gi WAL storage (Longhorn local). The chart calculates the Postgres and WAL parameters from the limits and the WAL size.
-- TLS from the internal CA, daily volume snapshot backups with 14-day retention.
+- TLS from the internal CA, daily Longhorn volume snapshot backups with 14-day retention. For backups to S3, set `cnpg-cluster.barmanCloudBackup.enabled: true` and `cnpg-cluster.backup.enabled: false`, and use a WAL volume of 10Gi. The `cnpg-cluster` README has the migration and restore steps.
 - `initdb` creates database `app` with owner `app`. CNPG generates the password and writes the Secret `keycloak-cnpg-cluster-app` (`username`, `password`, `host`, `port`, `dbname`, `uri`).
 
 Keycloak connects to `keycloak-cnpg-cluster-rw` and reads `KC_DB_USERNAME` and `KC_DB_PASSWORD` from `keycloak-cnpg-cluster-app`.
